@@ -1,0 +1,8 @@
+__pycache__
+.cursor
+.venv
+
+logs
+models
+outputs
+workdir

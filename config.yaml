@@ -1,0 +1,40 @@
+paths:
+  # 模型和缓存目录（demucs、pyannote 默认也会使用各自缓存目录）
+  work_dir: "./workdir"
+  output_dir: "./outputs"
+  models_dir: "./models"
+
+audio:
+  target_sample_rate: 16000
+  mono: true
+
+separation:
+  enabled: true
+  backend: "demucs"        # 目前实现 demucs
+  model_name: "htdemucs"   # Demucs Hybrid Transformer
+  device: "auto"           # "auto" | "cpu" | "cuda"
+
+diarization:
+  backend: "pyannote"      # 目前实现 pyannote.audio
+  # 使用 Hugging Face token（必须），建议通过环境变量提供而不是明文写在配置里
+  # env_var_name: "PYANNOTE_TOKEN"
+  env_var_name: "PYANNOTE_TOKEN"
+  pretrained_model: "pyannote/speaker-diarization-community-1"
+  device: "auto"           # "auto" | "cpu" | "cuda"
+  # 如果为 null，尝试让模型自动估计说话人数；也可在此指定整数
+  num_speakers: null
+  min_speakers: 1
+  max_speakers: 8
+
+assembly:
+  # "concatenate": 将同一说话人的片段首尾拼接
+  # "timeline": 保留原始时间戳，仅输出标注文件，不改写音频时间线
+  mode: "concatenate"
+  # 拼接模式下，两段片段之间插入的静音秒数
+  concat_silence: 0.2
+
+frontend:
+  # FastAPI 服务相关配置
+  host: "0.0.0.0"
+  port: 8088
+

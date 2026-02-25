@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>视频说话人分离演示</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #020617;
+        color: #e5e7eb;
+        margin: 0;
+        padding: 0;
+      }
+
+      .container {
+        width: 90%;
+        /* max-width: 1280px; */
+        background: #020617;
+        border-radius: 0;
+        padding: 16px 24px 20px;
+        box-shadow: none;
+        border: none;
+        margin: 0 auto;
+        min-height: 100vh;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        color: #f9fafb;
+      }
+
+      p.desc {
+        margin: 0 0 18px;
+        font-size: 14px;
+        color: #9ca3af;
+      }
+
+      .upload-area {
+        margin: 16px 0 0;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px dashed rgba(148, 163, 184, 0.8);
+        background: rgba(15, 23, 42, 0.85);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .upload-area label {
+        display: inline-block;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(59, 130, 246, 0.6);
+        color: #bfdbfe;
+        font-size: 13px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+      }
+
+      .upload-area label:hover {
+        filter: brightness(1.05);
+      }
+
+      #fileName {
+        font-size: 13px;
+        color: #e5e7eb;
+      }
+
+      button {
+        margin-top: 0;
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #ecfdf5;
+        font-weight: 500;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .status {
+        margin-top: 14px;
+        font-size: 13px;
+        color: #e5e7eb;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      .badge-pending {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+      }
+
+      .badge-processing {
+        background: rgba(234, 179, 8, 0.18);
+        color: #facc15;
+      }
+
+      .badge-finished {
+        background: rgba(34, 197, 94, 0.2);
+        color: #4ade80;
+      }
+
+      .badge-error {
+        background: rgba(248, 113, 113, 0.2);
+        color: #fecaca;
+      }
+
+      .results {
+        margin-top: 18px;
+        font-size: 13px;
+      }
+
+      .speaker-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        margin-bottom: 6px;
+        border: 1px solid rgba(51, 65, 85, 0.9);
+      }
+
+      .speaker-label {
+        font-weight: 500;
+        color: #e5e7eb;
+      }
+
+      .speaker-meta {
+        color: #9ca3af;
+      }
+
+      .edit-speaker-block {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(51, 65, 85, 0.9);
+        font-size: 12px;
+      }
+
+      .edit-speaker-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .edit-speaker-body {
+        margin-top: 6px;
+      }
+
+      .edit-segment-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+
+      .edit-segment-row input {
+        width: 80px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 12px;
+      }
+
+      .edit-segment-row select {
+        min-width: 120px;
+        padding: 4px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 12px;
+      }
+
+      .edit-segment-row button {
+        margin-top: 0;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .edit-panel {
+        margin-top: 4px;
+        padding: 8px 10px 10px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(51, 65, 85, 0.9);
+      }
+
+      .history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.85);
+        margin-bottom: 6px;
+        border: 1px solid rgba(30, 64, 175, 0.7);
+        font-size: 12px;
+      }
+
+      .history-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .history-title {
+        color: #e5e7eb;
+        font-weight: 500;
+      }
+
+      .history-meta {
+        color: #9ca3af;
+      }
+
+      .history-actions button {
+        margin-top: 0;
+        padding: 6px 10px;
+        font-size: 12px;
+        background: linear-gradient(135deg, #4f46e5, #6366f1);
+      }
+
+      .footer-note {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #6b7280;
+        text-align: right;
+      }
+      .main-layout {
+        display: flex;
+        gap: 20px;
+        margin-top: 18px;
+        align-items: flex-start;
+      }
+      .left-pane {
+        flex: 1.8;
+        min-width: 0;
+      }
+      .right-pane {
+        flex: 1.2;
+        min-width: 0;
+      }
+      .stage-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .stage-step {
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        font-size: 12px;
+        color: #9ca3af;
+        background: rgba(15, 23, 42, 0.9);
+      }
+      .stage-step.active {
+        border-color: rgba(34, 197, 94, 0.9);
+        background: rgba(22, 163, 74, 0.16);
+        color: #bbf7d0;
+      }
+      .stage-step.done {
+        border-color: rgba(34, 197, 94, 0.8);
+        background: rgba(22, 163, 74, 0.3);
+        color: #bbf7d0;
+      }
+      .section-title {
+        margin-top: 16px;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #e5e7eb;
+      }
+      .model-card {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(51, 65, 85, 0.9);
+        font-size: 12px;
+      }
+      .model-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .model-row select {
+        flex: 1;
+        background: #020617;
+        color: #e5e7eb;
+        border-radius: 999px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .model-row button {
+        margin-top: 0;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .model-hint {
+        margin-top: 4px;
+        color: #9ca3af;
+        font-size: 12px;
+      }
+      .model-badge {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        border: 1px solid rgba(59, 130, 246, 0.7);
+        color: #bfdbfe;
+        margin-left: 4px;
+      }
+      .reference-player {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(51, 65, 85, 0.9);
+        font-size: 12px;
+      }
+      .reference-player-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #9ca3af;
+        margin-bottom: 4px;
+      }
+
+      .card {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(30, 64, 175, 0.5);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .card-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: #e5e7eb;
+      }
+
+      .card-subtitle {
+        font-size: 12px;
+        color: #9ca3af;
+      }
+
+      .card-body {
+        margin-top: 4px;
+      }
+
+      .tabs-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+        padding-bottom: 4px;
+        margin-bottom: 8px;
+      }
+
+      .tab-button {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #9ca3af;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .tab-button.active {
+        border-color: rgba(59, 130, 246, 0.8);
+        background: rgba(30, 64, 175, 0.75);
+        color: #e5e7eb;
+      }
+
+      @media (max-width: 900px) {
+        .main-layout {
+          flex-direction: column;
+        }
+        .right-pane {
+          margin-top: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>视频说话人分离演示</h1>
+      <p class="desc">
+        上传一个包含对白的视频文件（MP4/MOV/AVI/MKV），系统将自动提取人声、去除背景音并按照说话人拆分为多个音频片段。
+      </p>
+
+      <div class="upload-area">
+        <input id="fileInput" type="file" accept="video/*,audio/*" style="display: none" />
+        <label for="fileInput">选择文件</label>
+        <span id="fileName">尚未选择文件</span>
+        <button id="uploadBtn" disabled>开始处理</button>
+      </div>
+
+      <div class="main-layout">
+        <div class="left-pane">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">当前任务进度</div>
+              <div class="card-subtitle">查看整体处理状态与阶段</div>
+            </div>
+            <div class="card-body">
+              <div class="status" id="statusArea"></div>
+              <div id="referencePlayerArea"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">分离结果与编辑</div>
+              <div class="card-subtitle">按说话人查看与微调片段</div>
+            </div>
+            <div class="card-body">
+              <div class="results" id="results"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-pane">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">历史任务</div>
+              <div class="card-subtitle">快速回看最近处理过的视频</div>
+            </div>
+            <div class="card-body">
+              <div class="results" id="historyList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">模型管理</div>
+              <div class="card-subtitle">选择分离与说话人分离模型</div>
+            </div>
+            <div class="card-body" id="modelManager">
+              <div class="model-card">
+                <div>
+                  <strong>分离模型（Demucs）</strong>
+                  <span id="separationBackendBadge" class="model-badge"></span>
+                </div>
+                <div class="model-row">
+                  <select id="separationModelSelect"></select>
+                  <button id="separationApplyBtn">应用</button>
+                  <button id="separationPreloadBtn">预下载</button>
+                </div>
+                <div class="model-hint" id="separationHint"></div>
+              </div>
+
+              <div class="model-card" style="margin-top: 10px">
+                <div>
+                  <strong>说话人分离模型（pyannote.audio）</strong>
+                  <span id="diarizationBackendBadge" class="model-badge"></span>
+                </div>
+                <div class="model-row">
+                  <select id="diarizationModelSelect"></select>
+                  <button id="diarizationApplyBtn">应用</button>
+                  <button id="diarizationPreloadBtn">预下载</button>
+                </div>
+                <div class="model-hint" id="diarizationHint">
+                  需要在服务器环境变量中配置 Hugging Face Token（如 PYANNOTE_TOKEN）。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        提示：如需提前下载 / 切换模型，可在右侧“模型管理”区域进行操作；首次下载可能需要数分钟。
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("fileInput");
+      const fileName = document.getElementById("fileName");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const statusArea = document.getElementById("statusArea");
+      const results = document.getElementById("results");
+      const historyList = document.getElementById("historyList");
+      const referencePlayerArea = document.getElementById("referencePlayerArea");
+
+      const separationModelSelect = document.getElementById("separationModelSelect");
+      const separationApplyBtn = document.getElementById("separationApplyBtn");
+      const separationPreloadBtn = document.getElementById("separationPreloadBtn");
+      const separationBackendBadge = document.getElementById("separationBackendBadge");
+      const separationHint = document.getElementById("separationHint");
+
+      const diarizationModelSelect = document.getElementById("diarizationModelSelect");
+      const diarizationApplyBtn = document.getElementById("diarizationApplyBtn");
+      const diarizationPreloadBtn = document.getElementById("diarizationPreloadBtn");
+      const diarizationBackendBadge = document.getElementById("diarizationBackendBadge");
+      const diarizationHint = document.getElementById("diarizationHint");
+
+      let currentJobId = null;
+      let pollTimer = null;
+      let lastResult = null;
+      let referenceAudio = null;
+      let referenceTimeLabel = null;
+      let currentTimeRef = 0;
+      let playSegmentEnd = null;
+
+      function formatTime(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return "--:--.-";
+        const total = Math.floor(seconds);
+        const ms = Math.floor((seconds - total) * 10);
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        const mm = m.toString().padStart(2, "0");
+        const ss = s.toString().padStart(2, "0");
+        return `${mm}:${ss}.${ms}`;
+      }
+
+      function updateSegRowLabel(row) {
+        const timeLabel = row.querySelector(".seg-time-label");
+        if (!timeLabel) return;
+        const start = parseFloat(row.getAttribute("data-start") || "0");
+        const end = parseFloat(row.getAttribute("data-end") || "0");
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+          timeLabel.textContent = "开始 --:--.- → 结束 --:--.-（--:--.-）";
+        } else {
+          timeLabel.textContent = `开始 ${formatTime(start)} → 结束 ${formatTime(
+            end,
+          )}（${formatTime(end - start)}）`;
+        }
+      }
+
+      // 页面加载时拉取一次模型信息与历史任务
+      window.addEventListener("DOMContentLoaded", () => {
+        refreshModelsInfo();
+        refreshHistory();
+      });
+
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files[0];
+        if (file) {
+          fileName.textContent = file.name;
+          uploadBtn.disabled = false;
+        } else {
+          fileName.textContent = "尚未选择文件";
+          uploadBtn.disabled = true;
+        }
+      });
+
+      uploadBtn.addEventListener("click", async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        uploadBtn.disabled = true;
+        statusArea.innerHTML =
+          '<span class="badge badge-pending">提交中</span> 正在上传文件并创建任务…';
+        results.innerHTML = "";
+
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+
+          const resp = await fetch("/api/process", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!resp.ok) {
+            const errText = await resp.text();
+            throw new Error(errText || "上传失败");
+          }
+
+          const data = await resp.json();
+          currentJobId = data.job_id;
+          statusArea.innerHTML =
+            '<span class="badge badge-pending">排队中</span> 任务已创建，正在等待处理…';
+
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(checkStatus, 3000);
+        } catch (e) {
+          console.error(e);
+          statusArea.innerHTML =
+            '<span class="badge badge-error">错误</span> ' + (e.message || "请求失败");
+          uploadBtn.disabled = false;
+        }
+      });
+
+      async function refreshModelsInfo() {
+        try {
+          const resp = await fetch("/api/models");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const sep = data.separation || {};
+          const dia = data.diarization || {};
+
+          separationBackendBadge.textContent = sep.current_backend || "demucs";
+          diarizationBackendBadge.textContent = dia.current_backend || "pyannote";
+
+          function fillSelect(selectEl, info) {
+            const models = info.available_models || [];
+            const downloaded = new Set(info.downloaded || []);
+            const current = info.current_model;
+            selectEl.innerHTML = "";
+            for (const m of models) {
+              const opt = document.createElement("option");
+              opt.value = m.name;
+              let label = m.label || m.name;
+              if (downloaded.has(m.name)) {
+                label += "（已预下载）";
+              }
+              opt.textContent = label;
+              if (m.name === current) {
+                opt.selected = true;
+              }
+              selectEl.appendChild(opt);
+            }
+          }
+
+          fillSelect(separationModelSelect, sep);
+          fillSelect(diarizationModelSelect, dia);
+
+          const sepDownloaded = (sep.downloaded || []).includes(sep.current_model);
+          separationHint.textContent = sepDownloaded
+            ? "当前分离模型已预下载，后续任务将直接复用本地缓存。"
+            : "建议在正式使用前先点击“预下载”，避免首次任务等待时间过长。";
+
+          const diaDownloaded = (dia.downloaded || []).includes(dia.current_model);
+          diarizationHint.textContent = diaDownloaded
+            ? "当前说话人分离模型已预下载，确保已正确配置 Hugging Face Token。"
+            : "如需减少首次运行等待时间，可点击“预下载”，并提前配置好 Hugging Face Token 环境变量。";
+        } catch (e) {
+          console.error("刷新模型信息失败", e);
+        }
+      }
+
+      async function refreshHistory() {
+        try {
+          const resp = await fetch("/api/history?limit=20");
+          if (!resp.ok) {
+            return;
+          }
+          const data = await resp.json();
+          const items = data.items || [];
+
+          if (!items.length) {
+            historyList.innerHTML =
+              '<p style="font-size: 12px; color: #6b7280;">暂无历史任务。</p>';
+            return;
+          }
+
+          let html = "";
+          for (const item of items) {
+            const status = item.status || "finished";
+            let badgeClass = "badge-finished";
+            let badgeText = "已完成";
+            if (status === "pending") {
+              badgeClass = "badge-pending";
+              badgeText = "排队中";
+            } else if (status === "processing") {
+              badgeClass = "badge-processing";
+              badgeText = "处理中";
+            } else if (status === "error") {
+              badgeClass = "badge-error";
+              badgeText = "失败";
+            }
+
+            const created = item.created_at
+              ? new Date(item.created_at).toLocaleString()
+              : "";
+            const videoPath = item.video_path || "";
+            const fileName = videoPath ? videoPath.split(/[\\/]/).pop() : "未知文件";
+            const speakersCount = item.speakers_count ?? 0;
+            const canView = status === "finished" && !!item.result;
+            const disabledAttr = canView ? "" : "disabled";
+            const btnText = canView ? "查看结果" : "等待完成";
+            html += `
+              <div class="history-item">
+                <div class="history-main">
+                  <div class="history-title">${fileName}</div>
+                  <div class="history-meta">
+                    <span class="badge ${badgeClass}">${badgeText}</span>
+                    <span style="margin-left: 6px;">
+                      作业ID: ${item.job_id} · 说话人数量: ${speakersCount}${
+                        created ? " · 时间: " + created : ""
+                      }
+                    </span>
+                  </div>
+                </div>
+                <div class="history-actions">
+                  <button type="button" class="history-view-btn" data-job-id="${item.job_id}" ${disabledAttr}>
+                    ${btnText}
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          historyList.innerHTML = html;
+
+          const buttons = historyList.querySelectorAll(".history-view-btn");
+          buttons.forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const jobId = btn.getAttribute("data-job-id");
+              if (!jobId) return;
+              await loadHistoryItem(jobId);
+            });
+          });
+        } catch (e) {
+          console.error("刷新历史任务失败", e);
+        }
+      }
+
+      async function loadHistoryItem(jobId) {
+        try {
+          const resp = await fetch(`/api/history/${jobId}`);
+          if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(text || "加载历史任务失败");
+          }
+          const data = await resp.json();
+          if (!data.result) {
+            alert("该任务尚未完成或结果暂不可用。");
+            return;
+          }
+          const result = data.result;
+          currentJobId = data.job_id || jobId;
+          renderResults(result);
+          statusArea.innerHTML =
+            '<span class="badge badge-finished">历史</span> 已加载历史任务 #' +
+            (data.job_id || jobId) +
+            " 的结果。";
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "加载历史任务失败");
+        }
+      }
+
+      separationApplyBtn.addEventListener("click", async () => {
+        const name = separationModelSelect.value;
+        try {
+          separationApplyBtn.disabled = true;
+          const resp = await fetch("/api/models/select", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: "separation", name }),
+          });
+          if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(text || "更新分离模型失败");
+          }
+          await resp.json();
+          await refreshModelsInfo();
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "更新分离模型失败");
+        } finally {
+          separationApplyBtn.disabled = false;
+        }
+      });
+
+      separationPreloadBtn.addEventListener("click", async () => {
+        const name = separationModelSelect.value;
+        try {
+          separationPreloadBtn.disabled = true;
+          separationPreloadBtn.textContent = "预下载中…";
+          const resp = await fetch("/api/models/preload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: "separation", name }),
+          });
+          if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(text || "预下载分离模型失败");
+          }
+          await resp.json();
+          await refreshModelsInfo();
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "预下载分离模型失败");
+        } finally {
+          separationPreloadBtn.disabled = false;
+          separationPreloadBtn.textContent = "预下载";
+        }
+      });
+
+      diarizationApplyBtn.addEventListener("click", async () => {
+        const name = diarizationModelSelect.value;
+        try {
+          diarizationApplyBtn.disabled = true;
+          const resp = await fetch("/api/models/select", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: "diarization", name }),
+          });
+          if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(text || "更新说话人分离模型失败");
+          }
+          await resp.json();
+          await refreshModelsInfo();
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "更新说话人分离模型失败");
+        } finally {
+          diarizationApplyBtn.disabled = false;
+        }
+      });
+
+      diarizationPreloadBtn.addEventListener("click", async () => {
+        const name = diarizationModelSelect.value;
+        try {
+          diarizationPreloadBtn.disabled = true;
+          diarizationPreloadBtn.textContent = "预下载中…";
+          const resp = await fetch("/api/models/preload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: "diarization", name }),
+          });
+          if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(text || "预下载说话人分离模型失败");
+          }
+          await resp.json();
+          await refreshModelsInfo();
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "预下载说话人分离模型失败");
+        } finally {
+          diarizationPreloadBtn.disabled = false;
+          diarizationPreloadBtn.textContent = "预下载";
+        }
+      });
+
+      function stageDescription(stage) {
+        switch (stage) {
+          case "init":
+            return "正在初始化任务…";
+          case "extract_audio":
+            return "正在从视频中提取音频…";
+          case "separation":
+            return "正在进行人声分离并去除背景音…";
+          case "no_separation":
+            return "跳过人声分离，直接使用原始音频…";
+          case "diarization":
+            return "正在进行说话人分离，这一步可能需要数分钟…";
+          case "assembly":
+            return "正在为每位说话人生成独立音频文件…";
+          case "finished":
+            return "处理已完成，正在整理结果…";
+          default:
+            return "正在处理任务…";
+        }
+      }
+
+      function normalizeStage(stage) {
+        if (stage === "no_separation") return "separation";
+        return stage || "extract_audio";
+      }
+
+      function stageLabel(stage) {
+        switch (stage) {
+          case "extract_audio":
+            return "提取音频";
+          case "separation":
+            return "人声分离";
+          case "diarization":
+            return "说话人分离";
+          case "assembly":
+            return "生成说话人音频";
+          case "finished":
+            return "完成";
+          default:
+            return stage;
+        }
+      }
+
+      async function checkStatus() {
+        if (!currentJobId) return;
+
+        try {
+          const resp = await fetch(`/api/status/${currentJobId}`);
+          if (!resp.ok) {
+            throw new Error("无法获取任务状态");
+          }
+          const data = await resp.json();
+          const status = data.status;
+          const progress = data.progress || {};
+          const rawStage = progress.stage || status || "processing";
+          const stage = normalizeStage(rawStage);
+
+          if (status === "pending") {
+            statusArea.innerHTML =
+              '<span class="badge badge-pending">排队中</span> 任务已排队，请稍候…';
+          } else if (status === "processing") {
+            const desc = stageDescription(stage);
+            statusArea.innerHTML = `
+              <div>
+                <span class="badge badge-processing">处理中</span>
+                <span style="margin-left: 6px;">${desc}</span>
+              </div>
+            `;
+
+            const stagesOrder = ["extract_audio", "separation", "diarization", "assembly", "finished"];
+            const currentIndex = stagesOrder.indexOf(stage);
+            let stepsHtml = '<div class="stage-steps">';
+            for (let i = 0; i < stagesOrder.length; i++) {
+              const key = stagesOrder[i];
+              let cls = "stage-step";
+              if (currentIndex !== -1) {
+                if (i < currentIndex) cls += " done";
+                else if (i === currentIndex) cls += " active";
+              } else if (key === "extract_audio") {
+                cls += " active";
+              }
+              stepsHtml += `<span class="${cls}">${stageLabel(key)}</span>`;
+            }
+            stepsHtml += "</div>";
+            statusArea.innerHTML += stepsHtml;
+          } else if (status === "finished") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            uploadBtn.disabled = false;
+            renderResults(data.result);
+          } else if (status === "error") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            uploadBtn.disabled = false;
+            statusArea.innerHTML =
+              '<span class="badge badge-error">失败</span> ' +
+              (data.error || "处理过程中发生错误");
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function renderResults(result) {
+        if (!result || !result.assembly) {
+          statusArea.innerHTML =
+            '<span class="badge badge-error">失败</span> 未能获取处理结果。';
+          return;
+        }
+        lastResult = result;
+        statusArea.innerHTML =
+          '<span class="badge badge-finished">完成</span> 处理完成，可下载每个说话人的音频文件。';
+
+        // 参考音频播放器（保持原有逻辑）
+        const jobIdForAudio = currentJobId || result.job_id || "";
+        if (referencePlayerArea && jobIdForAudio) {
+          if (!referenceAudio) {
+            referencePlayerArea.innerHTML = `
+              <div class="reference-player">
+                <div class="reference-player-header">
+                  <span>参考音频（人声轨）</span>
+                  <span id="referenceTimeLabel">00:00.0 / --:--.-</span>
+                </div>
+                <audio id="referenceAudio" style="width: 100%; margin-top: 4px;" controls></audio>
+              </div>
+            `;
+            referenceAudio = document.getElementById("referenceAudio");
+            referenceTimeLabel = document.getElementById("referenceTimeLabel");
+            if (referenceAudio) {
+              referenceAudio.addEventListener("timeupdate", () => {
+                currentTimeRef = referenceAudio.currentTime || 0;
+                const total = referenceAudio.duration || 0;
+                if (referenceTimeLabel) {
+                  referenceTimeLabel.textContent = `${formatTime(currentTimeRef)} / ${formatTime(
+                    total,
+                  )}`;
+                }
+                if (playSegmentEnd !== null && referenceAudio.currentTime >= playSegmentEnd - 0.02) {
+                  referenceAudio.pause();
+                  playSegmentEnd = null;
+                }
+              });
+            }
+          }
+          if (referenceAudio) {
+            const newSrc = `/api/audio/${jobIdForAudio}`;
+            if (referenceAudio.src !== window.location.origin + newSrc) {
+              referenceAudio.src = newSrc;
+            }
+          }
+        }
+
+        const assembly = result.assembly;
+        const indices = assembly.speaker_indices || {};
+        const segments = assembly.segments || {};
+        const entries = Object.entries(indices).sort(([, a], [, b]) => a - b);
+
+        if (!entries.length) {
+          results.innerHTML = "<p>未检测到明显的说话人片段。</p>";
+          return;
+        }
+
+        // 结果与编辑拆成两个 Tab
+        results.innerHTML = `
+          <div class="tabs-header">
+            <button type="button" id="tabResultBtn" class="tab-button active">分离结果</button>
+            <button type="button" id="tabEditBtn" class="tab-button">片段编辑（高级）</button>
+          </div>
+          <div id="resultTab"></div>
+          <div id="editTab" style="display:none;"></div>
+        `;
+
+        const tabResultBtn = document.getElementById("tabResultBtn");
+        const tabEditBtn = document.getElementById("tabEditBtn");
+        const resultTab = document.getElementById("resultTab");
+        const editTab = document.getElementById("editTab");
+
+        function switchTab(tab) {
+          if (!resultTab || !editTab || !tabResultBtn || !tabEditBtn) return;
+          if (tab === "result") {
+            resultTab.style.display = "";
+            editTab.style.display = "none";
+            tabResultBtn.classList.add("active");
+            tabEditBtn.classList.remove("active");
+          } else {
+            resultTab.style.display = "none";
+            editTab.style.display = "";
+            tabResultBtn.classList.remove("active");
+            tabEditBtn.classList.add("active");
+          }
+        }
+
+        if (tabResultBtn) {
+          tabResultBtn.addEventListener("click", () => switchTab("result"));
+        }
+        if (tabEditBtn) {
+          tabEditBtn.addEventListener("click", () => switchTab("edit"));
+        }
+        switchTab("result");
+
+        // Tab1：分离结果列表
+        if (resultTab) {
+          let resultHtml = "";
+          for (const [spkId, idx] of entries) {
+            const segs = segments[spkId] || [];
+            const totalDuration = segs
+              .reduce((acc, s) => acc + (s.end - s.start), 0)
+              .toFixed(1);
+            resultHtml += `
+              <div class="speaker-item">
+                <div>
+                  <div class="speaker-label">说话人 #${idx}</div>
+                  <div class="speaker-meta">
+                    内部ID: ${spkId} · 片段数量: ${segs.length} · 总时长约 ${totalDuration}s
+                  </div>
+                </div>
+                <div>
+                  <a href="/api/download/${currentJobId || result.job_id || ""}/${idx}" style="
+                      color: #a5b4fc;
+                      text-decoration: none;
+                      font-size: 13px;
+                    " download>
+                    下载音频
+                  </a>
+                </div>
+              </div>
+            `;
+          }
+          resultTab.innerHTML = resultHtml;
+        }
+
+        // Tab2：片段编辑
+        if (editTab) {
+          editTab.innerHTML = `
+            <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
+              <span>编辑说话人片段</span>
+            </div>
+            <p style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">
+              使用上方“参考音频”播放到合适位置，然后在下方为对应片段设置开始/结束时间，或调整所属说话人，最后点击“应用编辑并重新生成音频”。
+            </p>
+            <div id="editPanel" class="edit-panel">
+              <button id="applyEditBtn" style="margin-top: 0;">应用编辑并重新生成音频</button>
+              <div id="editSpeakersContainer" style="margin-top: 8px;"></div>
+            </div>
+            <div class="status" id="editStatus" style="margin-top: 6px; font-size: 12px;"></div>
+          `;
+        }
+
+        const editStatus = document.getElementById("editStatus");
+        const applyEditBtn = document.getElementById("applyEditBtn");
+        const editContainer = document.getElementById("editSpeakersContainer");
+
+        if (editContainer) {
+          let editHtml = "";
+          for (const [spkId, idx] of entries) {
+            const segs = segments[spkId] || [];
+            let blockHtml = `
+              <div class="edit-speaker-block" data-speaker-id="${spkId}">
+                <div class="edit-speaker-header">
+                  <div class="speaker-label" style="font-size: 13px;">
+                    说话人 #${idx}（内部ID: ${spkId}）
+                  </div>
+                  <button type="button" class="speaker-toggle-btn">展开</button>
+                </div>
+                <div class="edit-speaker-body" style="display: none;">
+                  <button type="button" class="delete-selected-btn" style="margin-bottom:4px;">
+                    删除选中片段
+                  </button>
+            `;
+            for (let i = 0; i < segs.length; i++) {
+              const seg = segs[i];
+              const options = entries
+                .map(
+                  ([innerId, innerIdx]) =>
+                    `<option value="${innerId}" ${
+                      innerId === spkId ? "selected" : ""
+                    }>说话人 #${innerIdx}</option>`,
+                )
+                .join("");
+              blockHtml += `
+                  <div class="edit-segment-row" data-original-speaker="${spkId}" data-start="${seg.start}" data-end="${seg.end}">
+                    <input type="checkbox" class="seg-select-checkbox" />
+                    <span style="color:#9ca3af;font-size:11px;">片段 ${i + 1}</span>
+                    <span class="seg-time-label" style="color:#e5e7eb;font-size:12px;">
+                      开始 ${formatTime(seg.start)} → 结束 ${formatTime(seg.end)}（${formatTime(
+                        seg.end - seg.start,
+                      )}）
+                    </span>
+                    <button type="button" class="seg-set-start-btn">设开始=当前时间</button>
+                    <button type="button" class="seg-set-end-btn">设结束=当前时间</button>
+                    <button type="button" class="seg-play-btn">试听该片段</button>
+                    <select class="seg-speaker-select">
+                      ${options}
+                    </select>
+                    <button type="button" class="seg-delete-btn">删除</button>
+                  </div>
+              `;
+            }
+            blockHtml += `
+                  <button type="button" class="add-segment-btn" data-speaker-id="${spkId}" style="margin-top:6px;">
+                    添加片段
+                  </button>
+                </div>
+              </div>
+            `;
+            editHtml += blockHtml;
+          }
+          editContainer.innerHTML = editHtml;
+
+          // 说话人块折叠
+          const speakerBlocks = editContainer.querySelectorAll(".edit-speaker-block");
+          speakerBlocks.forEach((block) => {
+            const headerBtn = block.querySelector(".speaker-toggle-btn");
+            const body = block.querySelector(".edit-speaker-body");
+            if (!headerBtn || !body) return;
+            headerBtn.addEventListener("click", () => {
+              const hidden = body.style.display === "none";
+              body.style.display = hidden ? "" : "none";
+              headerBtn.textContent = hidden ? "收起" : "展开";
+            });
+          });
+
+          // 初始化已有片段的时间标签
+          const initialRows = editContainer.querySelectorAll(".edit-segment-row");
+          initialRows.forEach((row) => updateSegRowLabel(row));
+
+          // 统一事件委托：删除 / 批量删除 / 新增 / 设开始 / 设结束 / 试听
+          if (!editContainer.dataset.boundEvents) {
+            editContainer.addEventListener("click", (event) => {
+              const target = event.target;
+              if (!(target instanceof HTMLElement)) return;
+
+              // 批量删除选中片段（按说话人块）
+              if (target.classList.contains("delete-selected-btn")) {
+                const speakerBlock = target.closest(".edit-speaker-block");
+                if (!speakerBlock) return;
+                const rows = speakerBlock.querySelectorAll(".edit-segment-row");
+                rows.forEach((row) => {
+                  const checkbox = row.querySelector(".seg-select-checkbox");
+                  if (checkbox && checkbox.checked) {
+                    row.remove();
+                  }
+                });
+                return;
+              }
+
+              // 删除片段
+              if (target.classList.contains("seg-delete-btn")) {
+                const row = target.closest(".edit-segment-row");
+                if (row) row.remove();
+                return;
+              }
+
+              // 新增片段
+              if (target.classList.contains("add-segment-btn")) {
+                const spkId = target.getAttribute("data-speaker-id");
+                if (!spkId) return;
+                const options = entries
+                  .map(
+                    ([innerId, innerIdx]) =>
+                      `<option value="${innerId}" ${
+                        innerId === spkId ? "selected" : ""
+                      }>说话人 #${innerIdx}</option>`,
+                  )
+                  .join("");
+                const newRowHtml = `
+                  <div class="edit-segment-row" data-original-speaker="${spkId}" data-start="0" data-end="0">
+                    <input type="checkbox" class="seg-select-checkbox" />
+                    <span style="color:#9ca3af;font-size:11px;">新片段</span>
+                    <span class="seg-time-label" style="color:#e5e7eb;font-size:12px;">
+                      开始 --:--.- → 结束 --:--.-（--:--.-）
+                    </span>
+                    <button type="button" class="seg-set-start-btn">设开始=当前时间</button>
+                    <button type="button" class="seg-set-end-btn">设结束=当前时间</button>
+                    <button type="button" class="seg-play-btn">试听该片段</button>
+                    <select class="seg-speaker-select">
+                      ${options}
+                    </select>
+                    <button type="button" class="seg-delete-btn">删除</button>
+                  </div>
+                `;
+                target.insertAdjacentHTML("beforebegin", newRowHtml);
+                const newRow = target.previousElementSibling;
+                if (newRow && newRow.classList.contains("edit-segment-row")) {
+                  updateSegRowLabel(newRow);
+                }
+                return;
+              }
+
+              const row = target.closest(".edit-segment-row");
+              if (!row) return;
+
+              // 设开始
+              if (target.classList.contains("seg-set-start-btn")) {
+                if (!referenceAudio) {
+                  alert("请先等待参考音频加载完成。");
+                  return;
+                }
+                const start = currentTimeRef;
+                const end = parseFloat(row.getAttribute("data-end") || "0");
+                row.setAttribute("data-start", String(start));
+                if (!Number.isFinite(end) || end <= start) {
+                  row.setAttribute("data-end", String(start + 0.5));
+                }
+                updateSegRowLabel(row);
+                return;
+              }
+
+              // 设结束
+              if (target.classList.contains("seg-set-end-btn")) {
+                if (!referenceAudio) {
+                  alert("请先等待参考音频加载完成。");
+                  return;
+                }
+                const end = currentTimeRef;
+                const start = parseFloat(row.getAttribute("data-start") || "0");
+                if (Number.isFinite(start) && end > start) {
+                  row.setAttribute("data-end", String(end));
+                } else {
+                  const newStart = Math.max(0, end - 0.5);
+                  row.setAttribute("data-start", String(newStart));
+                  row.setAttribute("data-end", String(end));
+                }
+                updateSegRowLabel(row);
+                return;
+              }
+
+              // 试听
+              if (target.classList.contains("seg-play-btn")) {
+                if (!referenceAudio) {
+                  alert("参考音频尚未准备好。");
+                  return;
+                }
+                const start = parseFloat(row.getAttribute("data-start") || "0");
+                const end = parseFloat(row.getAttribute("data-end") || "0");
+                if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+                  alert("请先为该片段设置有效的开始/结束时间。");
+                  return;
+                }
+                playSegmentEnd = end;
+                referenceAudio.currentTime = start;
+                referenceAudio.play();
+              }
+            });
+            editContainer.dataset.boundEvents = "true";
+          }
+        }
+
+        if (applyEditBtn && editContainer) {
+          applyEditBtn.addEventListener("click", async () => {
+            if (!currentJobId) {
+              alert("当前任务 ID 不存在，无法编辑。");
+              return;
+            }
+            applyEditBtn.disabled = true;
+            if (editStatus) {
+              editStatus.textContent = "正在根据编辑后的片段重新生成音频，请稍候…";
+            }
+            try {
+              const payloadSegments = {};
+              const rows = editContainer.querySelectorAll(".edit-segment-row");
+              rows.forEach((row) => {
+                const spkSelect = row.querySelector(".seg-speaker-select");
+                if (!spkSelect) return;
+                const start = parseFloat(row.getAttribute("data-start") || "0");
+                const end = parseFloat(row.getAttribute("data-end") || "0");
+                if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+                  return;
+                }
+                const spkId = spkSelect.value;
+                if (!spkId) return;
+                if (!payloadSegments[spkId]) {
+                  payloadSegments[spkId] = [];
+                }
+                payloadSegments[spkId].push({ start, end });
+              });
+
+              if (!Object.keys(payloadSegments).length) {
+                throw new Error("未找到任何有效片段，请检查起止时间是否填写正确。");
+              }
+
+              const resp = await fetch(`/api/assembly/${currentJobId}/edit`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  segments: payloadSegments,
+                }),
+              });
+              if (!resp.ok) {
+                const text = await resp.text();
+                throw new Error(text || "重新组装音频失败");
+              }
+              const data = await resp.json();
+              if (lastResult) {
+                const merged = Object.assign({}, lastResult, {
+                  assembly: data.assembly || data,
+                });
+                renderResults(merged);
+              }
+              if (editStatus) {
+                editStatus.textContent = "已根据编辑后的片段重新生成说话人音频。";
+              }
+              switchTab("result");
+            } catch (e) {
+              console.error(e);
+              if (editStatus) {
+                editStatus.textContent =
+                  "编辑失败：" + (e && e.message ? e.message : "请检查服务器日志。");
+              }
+            } finally {
+              applyEditBtn.disabled = false;
+            }
+          });
+        }
+
+        // 每次任务完成后同步刷新历史列表
+        refreshHistory();
+      }
+    </script>
+  </body>
+</html>
+
